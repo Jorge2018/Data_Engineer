@@ -195,8 +195,8 @@ Areas de influencia: Ideación de KPIs, Estructuración conceptual de dashboards
 7 Acerca de la ejecucion end-to-end
 git clone ...
 pip install -r requirements.txt
-python src/ingestion/ingest_api.py
-python src/processing/transform_data.py
+python src/ingesta.py
+python src/process.py
 
 Requisitos:
 - Python 3.10+
