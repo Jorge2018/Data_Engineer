@@ -193,10 +193,11 @@ Areas de influencia: Ideación de KPIs, Estructuración conceptual de dashboards
 
 /**********************************************************************************************/
 7 Acerca de la ejecucion end-to-end
-git clone ...
+git clone https://github.com/Jorge2018/Data_Engineer.git
+cd Data_Engineer
 pip install -r requirements.txt
-python src/ingesta.py
-python src/process.py
+python main.py
+
 
 Requisitos:
 - Python 3.10+
