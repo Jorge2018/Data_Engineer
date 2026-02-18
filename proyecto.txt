@@ -1,0 +1,260 @@
+Caso: WindyCity Cabs (empresa de taxis)
+Objetivo
+Diseñar e implementar un flujo end-to-end de datos: API pública → ingesta incremental
+→ procesamiento → modelo analítico → métricas → dashboards públicos, mostrando
+tanto capacidad de implementación como razonamiento de negocio (qué medir, por qué,
+y cómo operarlo en producción).
+Fuente de datos (API pública)
+Usa un dataset público de viajes de taxi (Socrata / Chicago Data Portal).
+Referencia del dataset (ID): ajtu-isnz
+# Metadata (campos / tipos / descripción)
+https://data.cityofchicago.org/api/views/ajtu-isnz
+# Endpoint JSON (Socrata)
+https://data.cityofchicago.org/resource/ajtu-isnz.json
+# Más Info
+https://data.cityofchicago.org/Transportation/Taxi-Trips-2024-
+/ajtu-isnz/about_data
+Alcance recomendado: últimos 45–60 días (elige tú y justifica). Si el volumen
+es alto, prioriza incrementalidad y datasets agregados para BI.
+Timebox y expectativas
+● Timebox sugerido: 6–8 horas (MVP).
+● Priorizamos un entregable ejecutable, claro y útil por sobre “perfección”.
+● Si no alcanzas todo, documenta en el README: qué dejarías para después y por
+qué (backlog + trade-offs).
+Requisitos (Python obligatorio)
+A) Ingesta incremental (raw + staging)
+Implementa en Python:
+1. Descarga desde la API con paginación y/o partición por fecha.
+2. Guarda una capa raw (ej. JSON/Parquet) y una capa staging (limpia/tipada).
+3. Define una estrategia de incrementalidad (watermark por timestamp, por ejemplo)
+que permita re-ejecutar sin duplicar ni romper (idempotencia práctica).
+B) Transformación + modelo analítico (MVP consumible)
+Crea un modelo mínimo para consumo analítico. Puedes elegir entre:
+● Opción 1 (star schema): fact_trips + dimensiones
+(date/payment/company/areas).
+● Opción 2 (MVP recomendado): fact_trips + tablas agregadas para BI (ej.
+daily_kpis, hourly_kpis, zone_kpis, etc.).
+Incluye en README:
+● granularidad (grain)
+● llaves / claves
+● campos derivados útiles (hour, weekday, etc.)
+● supuestos y trade-offs
+C) Métricas orientadas a negocio
+Define primero 3–5 preguntas de negocio que tu data product responderá (ej. revenue,
+eficiencia, mix de pago, zonas, estacionalidad, anomalías).
+Luego define tus métricas (idealmente 8–12). Para cada métrica:
+● definición exacta
+● cómo se calcula
+● por qué importa (qué decisión habilita)
+Dashboards públicos (obligatorio)
+Debes entregar 4 dashboards públicos (sin login) en una herramienta online.
+Herramientas permitidas:
+● Looker Studio
+● Tableau Public
+● O cualquier alternativa, siempre que el link sea público y revisable sin
+credenciales.
+Dashboards requeridos (tú defines el contenido)
+1. Dirección/Finanzas — Dashboard #1
+2. Dirección/Finanzas — Dashboard #2
+3. Operación — Dashboard #1
+4. Operación — Dashboard #2
+Importante: tú eliges qué mostrar en cada dashboard, pero debes incluir en el README:
+● propósito del dashboard
+● audiencia
+● KPIs principales
+● decisiones que habilita
+● supuestos/limitaciones del dato
+Recomendación para el timebox: alimentar el BI con tablas agregadas
+(daily/hourly/zone) para hacerlo rápido, liviano y fácil de revisar.
+Calidad de datos (MVP)
+Implementa checks mínimos, automatizados y explícitos. Por ejemplo:
+● claves/timestamps no nulos
+● no negativos en montos/duración/distancia (si aplica)
+● unicidad (trip_id o regla equivalente)
+● manejo de duplicados
+● outliers/anomalías: detecta y/o etiqueta (explica qué hiciste)
+Uso de IA (permitido, con transparencia obligatoria)
+Puedes usar herramientas de IA. Si las usas, debes incluir en el README:
+● Qué herramienta(s) usaste (ej. ChatGPT, Copilot, Claude, etc.)
+● Qué prompts utilizaste (copia y pega los prompts relevantes)
+● En qué partes del trabajo la IA influyó (ej. diseño, código, SQL, ideas de
+dashboards, documentación)
+Importante: si pasas a la siguiente fase, habrá una entrevista donde deberás explicar y
+defender muchas de tus decisiones sin ayuda de IA.
+Entregables
+1. Link público al repositorio Git (GitHub/GitLab) con:
+○ código Python (ingesta + procesamiento)
+○ SQL / transformaciones (si aplica)
+○ README con:
+■ cómo ejecutar end-to-end
+■ decisiones y trade-offs
+■ diagrama simple del pipeline (Mermaid/ASCII ok)
+■ definiciones de métricas
+■ qué datasets/tablas alimentan los dashboards
+■ sección “Uso de IA” (si aplica)
+■ backlog: qué harías después (si aplica)
+2. Links públicos a los 4 dashboards (sin login)
+3. (Opcional) 2–3 screenshots por dashboard (fallback si el link falla)
+Restricciones técnicas
+● Lenguaje: Python
+● BBDD: Mysql
+● Debe ser reproducible y con instrucciones claras
+● Puedes usar herramientas/IA, siempre con la transparencia indicada arriba
+Bonus (no obligatorio)
+● Orquestación liviana (Makefile, task runner, Prefect/Airflow local)
+● Tests automáticos + CI básico
+● Observabilidad mínima (row counts, runtime, data freshness)
+● Data dictionary más formal / catálogo
+● Alertas simples por anomalías
+
+
+----------------------------------------------------------------------
+"C:\Program Files\MySQL\MySQL Server 8.0\bin\mysql.exe" -u root -p
+conda activate windycity
+---------------------------------------------------------------------
+my_pass
+
+----------------------------------------------------------
+C:\Program Files\MySQL\MySQL Server 8.0\bin
+
+\c
+
+INSERT INTO trips (pickup_datetime, dropoff_datetime, trip_distance, fare_amount, payment_type)
+VALUES
+('2024-01-01 08:00:00','2024-01-01 08:25:00', 5.40, 18.50, 'Card'),
+('2024-01-01 09:10:00','2024-01-01 09:40:00', 7.20, 24.00, 'Cash');
+
+---------------------------------------------------------
+
+system cls
+------------------------------------------------------------
+-- Tabla para Dashboard de Finanzas (Granularidad diaria)
+CREATE TABLE IF NOT EXISTS dm_daily_finance (
+    report_date DATE PRIMARY KEY,
+    total_revenue DECIMAL(12,2),
+    total_trips INT,
+    avg_ticket DECIMAL(10,2),
+    pct_card_payment DECIMAL(5,2)
+);
+
+-- Tabla para Dashboard de Operaciones (Granularidad horaria y por zona)
+CREATE TABLE IF NOT EXISTS dm_hourly_operations (
+    report_date DATE,
+    report_hour INT,
+    total_trips INT,
+    avg_distance DECIMAL(10,2),
+    PRIMARY KEY (report_date, report_hour)
+);	
+
+-----------------------------------
+sheets-connector@aa-airflow-tutorial-jc.iam.gserviceaccount.com
+
+-------------------------------------
+sc query MySQL80
+mysql -u root -p
+-------------------------------------
+
+https://docs.google.com/spreadsheets/d/1q6H822aF-8RJxCDdgSiJpiDzOJuu3Udz731McODGEX8/edit?pli=1&gid=0#gid=0
+---------------------------------------
+CREATE TABLE fact_trips (
+    idx BIGINT AUTO_INCREMENT PRIMARY KEY,    
+    trip_id VARCHAR(255) NOT NULL,                 
+    taxi_id VARCHAR(255),                
+    trip_start_timestamp DATETIME,       
+    trip_end_timestamp DATETIME,         
+    trip_seconds INT,                    
+    trip_miles FLOAT,                    
+    pickup_census_tract VARCHAR(50),     
+    dropoff_census_tract VARCHAR(50),    
+    pickup_community_area VARCHAR(50),   
+    dropoff_community_area VARCHAR(50),  
+    fare DECIMAL(10, 2),                         
+    tips DECIMAL(10, 2), 
+    tolls DECIMAL(10, 2),                         
+    extras DECIMAL(10, 2),
+    trip_total DECIMAL(10, 2),    
+    payment_type VARCHAR(50),
+    company VARCHAR(150),    
+    pickup_latitude DECIMAL(10, 8),
+    pickup_longitude DECIMAL(11, 8),
+    dropoff_latitude DECIMAL(10, 8),
+    dropoff_longitude DECIMAL(11, 8),
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    UNIQUE KEY unique_trip (trip_id),
+    INDEX idx_start_time (trip_start_timestamp),
+    INDEX idx_taxi (taxi_id)
+);
+----------------------------------------------------
+-- 1. KPIs Diarios
+CREATE TABLE dm_daily_kpis (
+    idx BIGINT AUTO_INCREMENT PRIMARY KEY,
+    trip_date DATE NOT NULL,
+    company VARCHAR(150),
+    payment_type VARCHAR(50),
+    total_trips INT,
+    total_revenue DECIMAL(15,2),
+    avg_trip_distance FLOAT,
+    avg_tip_percent DECIMAL(5,2),
+    UNIQUE KEY (trip_date, company, payment_type) 
+) ENGINE=InnoDB;
+
+-- 2. KPIs Horarios
+CREATE TABLE dm_hourly_kpis (
+    idx BIGINT AUTO_INCREMENT PRIMARY KEY,
+    day_of_week INT,
+    trip_hour INT,
+    total_trips INT,
+    total_revenue DECIMAL(15,2),
+    avg_fare DECIMAL(10,2),
+    UNIQUE KEY (day_of_week, trip_hour)
+) ENGINE=InnoDB;
+
+-- 3. KPIs por Zona
+CREATE TABLE dm_zone_kpis (
+    idx BIGINT AUTO_INCREMENT PRIMARY KEY,
+    pickup_community_area INT,
+    dropoff_community_area INT,
+    total_trips INT,
+    avg_total_amount DECIMAL(10,2),
+    UNIQUE KEY (pickup_community_area, dropoff_community_area)
+) ENGINE=InnoDB;
+-------------------------------------------------------------------
+-- Actualizar Finanzas
+DROP TABLE IF EXISTS dm_daily_kpis;
+CREATE TABLE dm_daily_kpis (
+    idx BIGINT AUTO_INCREMENT PRIMARY KEY,
+    trip_date DATE,
+    total_revenue DECIMAL(15,2),
+    total_trips INT,
+    avg_ticket DECIMAL(10,2),
+    revenue_per_mile DECIMAL(10,2), 
+    tip_penetration_rate DECIMAL(5,2), 
+    credit_card_mix_pct DECIMAL(5,2), 
+    anomalous_trip_rate DECIMAL(5,2), 
+    UNIQUE KEY (trip_date)
+);
+
+-- Actualizar Operaciones
+DROP TABLE IF EXISTS dm_hourly_kpis;
+CREATE TABLE dm_hourly_kpis (
+    idx BIGINT AUTO_INCREMENT PRIMARY KEY,
+    day_of_week INT,
+    trip_hour INT,
+    total_trips INT,
+    avg_velocity_mph DECIMAL(10,2), 
+    trip_density_index DECIMAL(10,2), 
+    avg_fare_hourly DECIMAL(10,2),
+    UNIQUE KEY (day_of_week, trip_hour)
+);
+
+-- Actualizar Zonas
+DROP TABLE IF EXISTS dm_zone_kpis;
+CREATE TABLE dm_zone_kpis (
+    idx BIGINT AUTO_INCREMENT PRIMARY KEY,
+    community_area INT,
+    pickup_count INT,
+    dropoff_count INT,
+    pickup_dropoff_balance DECIMAL(10,2), 
+    avg_ticket_zone DECIMAL(10,2),
+    UNIQUE KEY (community_area)
+);
